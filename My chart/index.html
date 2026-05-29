@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>HSBC 8% Perpetual Bond - Yield, Price & Index</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <script src="https://cdn.plot.ly/plotly-3.1.0.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft JhengHei', Roboto, sans-serif; background: #e0e4e8; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 24px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+        
+        .title-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        h1 { color: #1a2a4f; font-size: 1.5rem; margin: 0; }
+        .last-updated {
+            font-size: 0.7rem;
+            color: #8a9bb0;
+            background: #f0f2f5;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .subtitle { text-align: center; color: #2c5a7a; font-size: 0.75rem; margin-bottom: 15px; }
+        
+        .latest-card {
+            background: linear-gradient(135deg, #1a2a4f 0%, #2c5a7a 100%);
+            border-radius: 16px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .latest-item {
+            text-align: center;
+            flex: 1;
+            min-width: 90px;
+        }
+        .latest-label {
+            font-size: 0.65rem;
+            color: rgba(255,255,255,0.7);
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .latest-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .latest-date {
+            font-size: 0.6rem;
+            color: rgba(255,255,255,0.5);
+            margin-top: 3px;
+        }
+        .color-dot {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-left: 6px;
+            box-shadow: 0 0 3px rgba(0,0,0,0.3);
+        }
+        
+        .gauge-container {
+            background: #1a2a4f;
+            border-radius: 16px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .gauge-title {
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+            min-width: 60px;
+        }
+        .gauge-items {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            flex: 1;
+            justify-content: space-around;
+        }
+        .gauge-item {
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 8px 12px;
+            min-width: 100px;
+        }
+        .gauge-date {
+            font-size: 0.65rem;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 5px;
+        }
+        .gauge-value {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #ff7f0e;
+        }
+        .gauge-bar-container {
+            width: 120px;
+            height: 30px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            position: relative;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .gauge-bar {
+            height: 100%;
+            border-radius: 15px;
+            width: 0%;
+            position: relative;
+            background: linear-gradient(90deg, #2ca02c, #ff7f0e, #d62728);
+        }
+        .gauge-dot {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 12px;
+            height: 12px;
+            background: white;
+            border: 2px solid #1a2a4f;
+            border-radius: 50%;
+            z-index: 2;
+            box-shadow: 0 0 4px rgba(0,0,0,0.3);
+        }
+        .gauge-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.55rem;
+            color: rgba(255,255,255,0.5);
+            margin-top: 3px;
+        }
+        .gauge-labels span:first-child { color: #2ca02c; }
+        .gauge-labels span:last-child { color: #d62728; }
+        
+        .sync-status { 
+            text-align: center; 
+            font-size: 0.75rem; 
+            color: #2c7a4d; 
+            margin: 10px auto; 
+            padding: 4px 12px; 
+            background: #e8f5e9; 
+            border-radius: 20px;
+            width: fit-content;
+        }
+        
+        .index-note {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #4a5568;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            padding: 8px 12px;
+            background: #f8f9fc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .index-note strong { color: #1a2a4f; }
+        .index-note .too-low { color: #2ca02c; font-weight: bold; }
+        .index-note .low { color: #7cb5ec; font-weight: bold; }
+        .index-note .mid { color: #ffaa00; font-weight: bold; }
+        .index-note .high { color: #ff7f0e; font-weight: bold; }
+        .index-note .too-high { color: #d62728; font-weight: bold; }
+        
+        .chart-section {
+            margin-bottom: 0px;
+            border-bottom: 1px solid #e0e8f0;
+        }
+        .chart-title-label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #1a2a4f;
+            margin-bottom: 5px;
+            padding-left: 10px;
+            border-left: 3px solid;
+        }
+        .chart-title-label.yield { border-left-color: #ff7f0e; }
+        .chart-title-label.price { border-left-color: #1f77b4; }
+        .chart-title-label.index { border-left-color: #2ca02c; }
+        
+        .chart-container { width: 100%; }
+        .modebar { display: none !important; }
+        
+        .disclaimer {
+            text-align: center;
+            font-size: 0.6rem;
+            color: #888;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e8f0;
+            line-height: 1.6;
+        }
+        
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .container { padding: 16px; }
+            h1 { font-size: 1.2rem; }
+            .gauge-bar-container { width: 80px; }
+            .gauge-item { min-width: 80px; padding: 5px 8px; }
+            .latest-value { font-size: 1rem; }
+            .index-note { font-size: 0.6rem; }
+            .disclaimer { font-size: 0.5rem; }
+            .color-dot { width: 10px; height: 10px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="title-section">
+        <h1>HSBC 8% perpetual bond</h1>
+        <div id="lastUpdated" class="last-updated">Loading...</div>
+    </div>
+    <div class="subtitle">Yield, Price & Index trends</div>
+    
+    <div id="latestCard" class="latest-card">
+        <div class="latest-item">
+            <div class="latest-label">Yield</div>
+            <div class="latest-value" id="latestYield">--</div>
+            <div class="latest-date" id="latestDate">--</div>
+        </div>
+        <div class="latest-item">
+            <div class="latest-label">Price</div>
+            <div class="latest-value" id="latestPrice">--</div>
+            <div class="latest-date" id="latestDate2">--</div>
+        </div>
+        <div class="latest-item">
+            <div class="latest-label">Index</div>
+            <div class="latest-value">
+                <span id="latestIndexValue">--</span>
+                <span id="indexColorDot" class="color-dot"></span>
+            </div>
+            <div class="latest-date" id="latestDate3">--</div>
+        </div>
+    </div>
+
+    <div id="gaugeContainer" class="gauge-container" style="display: none;">
+        <div class="gauge-title">Index (5-day)</div>
+        <div id="gaugeItems" class="gauge-items"></div>
+    </div>
+    
+    <div class="index-note">
+        📊 <strong>Index guide</strong> &nbsp;&nbsp;
+        <span class="too-low">-1 = Too low</span> &nbsp;|&nbsp;
+        <span class="low">-0.5 = Low</span> &nbsp;|&nbsp;
+        <span class="mid">0 = Mid level</span> &nbsp;|&nbsp;
+        <span class="high">+0.5 = High</span> &nbsp;|&nbsp;
+        <span class="too-high">+1 = Too high</span>
+    </div>
+    
+    <div id="syncStatus" class="sync-status">📍 Touch or hover on any chart to see values</div>
+
+    <div class="chart-section">
+        <div class="chart-title-label yield">Yield (%)</div>
+        <div id="yield-chart" class="chart-container" style="height: 260px;"></div>
+    </div>
+
+    <div class="chart-section">
+        <div class="chart-title-label price">Price (USD)</div>
+        <div id="price-chart" class="chart-container" style="height: 260px;"></div>
+    </div>
+
+    <div class="chart-section">
+        <div class="chart-title-label index">Index</div>
+        <div id="index-chart" class="chart-container" style="height: 260px;"></div>
+    </div>
+
+    <div class="disclaimer">
+        <strong>Disclaimer</strong><br>
+        This information is for reference purposes only and does not constitute investment advice, recommendation, or an offer to buy or sell any securities.<br>
+        The Index indicator reflects historical price positioning only and does not predict future performance. Past performance is not indicative of future results.<br>
+        All data is sourced from publicly available information. Please consult your financial advisor before making any investment decisions.
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // 請確認這個 API_URL 是正確的（含密碼）
+    // ============================================================
+    const API_URL = "/api/bond-proxy";   
+    const COL_DATE = "Date";
+    const COL_YIELD = "Yield";
+    const COL_PRICE = "Price";
+    const COL_INDEX = "Index";
+    
+    let fullDates = [];
+    let fullPrices = [];
+    let fullYields = [];
+    let fullIndices = [];
+    
+    const chartBgColor = '#f8f8f8';
+    
+    function formatDateToFull(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split(' ');
+        if (parts.length === 3) {
+            return `${parts[1]} ${parts[0]}, ${parts[2]}`;
+        }
+        return dateStr;
+    }
+    
+    function formatDateToMonthYear(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split(' ');
+        if (parts.length === 3) {
+            return `${parts[1]} ${parts[2]}`;
+        }
+        return dateStr;
+    }
+    
+    function updateLastUpdated() {
+        const now = new Date();
+        const formatted = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        document.getElementById('lastUpdated').innerHTML = `Last updated: ${formatted}`;
+    }
+    
+    function getIndexColor(value) {
+        if (value >= 0.7) return '#d62728';
+        if (value >= 0.3) return '#ff7f0e';
+        if (value >= -0.3) return '#ffaa00';
+        if (value >= -0.7) return '#7cb5ec';
+        return '#2ca02c';
+    }
+    
+    function updateIndexColorDot(value) {
+        const dot = document.getElementById('indexColorDot');
+        if (dot && value !== null && value !== undefined) {
+            dot.style.backgroundColor = getIndexColor(value);
+            dot.style.display = 'inline-block';
+        } else if (dot) {
+            dot.style.display = 'none';
+        }
+    }
+    
+    function updateGaugeDisplay() {
+        if (fullDates.length < 5) return;
+        
+        const last5Dates = fullDates.slice(-5);
+        const last5Indices = fullIndices.slice(-5);
+        
+        const container = document.getElementById('gaugeContainer');
+        const itemsDiv = document.getElementById('gaugeItems');
+        
+        itemsDiv.innerHTML = '';
+        
+        for (let i = 0; i < last5Dates.length; i++) {
+            const date = formatDateToFull(last5Dates[i]);
+            const value = last5Indices[i];
+            if (value === null) continue;
+            
+            const percent = ((value + 1) / 2) * 100;
+            const clampedPercent = Math.min(100, Math.max(0, percent));
+            
+            const item = document.createElement('div');
+            item.className = 'gauge-item';
+            item.innerHTML = `
+                <div class="gauge-date">${date}</div>
+                <div class="gauge-value">${value.toFixed(2)}</div>
+                <div class="gauge-bar-container">
+                    <div class="gauge-bar" style="width: ${clampedPercent}%;"></div>
+                    <div class="gauge-dot" style="left: ${clampedPercent}%;"></div>
+                </div>
+                <div class="gauge-labels">
+                    <span>-1</span><span>-0.5</span><span>0</span><span>0.5</span><span>1</span>
+                </div>
+            `;
+            itemsDiv.appendChild(item);
+        }
+        
+        container.style.display = 'flex';
+    }
+    
+    function getHalfYearTickValues(dates) {
+        const tickvals = [];
+        const ticktext = [];
+        const seen = new Set();
+        
+        for (let i = 0; i < dates.length; i++) {
+            const date = dates[i];
+            const formatted = formatDateToMonthYear(date);
+            
+            if (formatted.includes('Jan') || formatted.includes('Jul')) {
+                if (!seen.has(formatted)) {
+                    tickvals.push(date);
+                    ticktext.push(formatted);
+                    seen.add(formatted);
+                }
+            }
+        }
+        
+        const firstFormatted = formatDateToMonthYear(dates[0]);
+        if (!seen.has(firstFormatted)) {
+            tickvals.unshift(dates[0]);
+            ticktext.unshift(firstFormatted);
+        }
+        
+        const lastFormatted = formatDateToMonthYear(dates[dates.length - 1]);
+        if (!seen.has(lastFormatted)) {
+            tickvals.push(dates[dates.length - 1]);
+            ticktext.push(lastFormatted);
+        }
+        
+        return { tickvals, ticktext };
+    }
+    
+    function updateLatestCard() {
+        if (fullDates.length === 0) return;
+        const lastIdx = fullDates.length - 1;
+        const lastDate = formatDateToFull(fullDates[lastIdx]);
+        const lastYield = fullYields[lastIdx];
+        const lastPrice = fullPrices[lastIdx];
+        const lastIndex = fullIndices[lastIdx];
+        
+        document.getElementById('latestYield').innerHTML = (lastYield !== null) ? `${lastYield.toFixed(2)}%` : '--';
+        document.getElementById('latestPrice').innerHTML = (lastPrice !== null) ? `$${lastPrice.toFixed(2)}` : '--';
+        document.getElementById('latestIndexValue').innerHTML = (lastIndex !== null) ? lastIndex.toFixed(2) : '--';
+        
+        document.getElementById('latestDate').innerHTML = lastDate;
+        document.getElementById('latestDate2').innerHTML = lastDate;
+        document.getElementById('latestDate3').innerHTML = lastDate;
+        
+        updateIndexColorDot(lastIndex);
+    }
+    
+    function updateSyncStatus(date, yieldVal, price, index) {
+        const statusDiv = document.getElementById('syncStatus');
+        if (date) {
+            const formattedDate = formatDateToFull(date);
+            let text = `📍 ${formattedDate}`;
+            if (yieldVal !== undefined && yieldVal !== null) text += `  |  Yield: ${yieldVal.toFixed(2)}%`;
+            if (price !== undefined && price !== null) text += `  |  Price: $${price.toFixed(2)}`;
+            if (index !== undefined && index !== null) text += `  |  Index: ${index.toFixed(2)}`;
+            statusDiv.innerHTML = text;
+        } else {
+            statusDiv.innerHTML = `📍 Touch or hover on any chart to see values`;
+        }
+    }
+    
+    function findValuesByDate(date) {
+        const idx = fullDates.findIndex(d => d === date);
+        if (idx !== -1) {
+            return { yield: fullYields[idx], price: fullPrices[idx], index: fullIndices[idx] };
+        }
+        return null;
+    }
+    
+    function updateAllVerticalLines(xValue) {
+        const shape = {
+            type: 'line', x0: xValue, x1: xValue, y0: 0, y1: 1, yref: 'paper',
+            line: { color: '#d62728', width: 1.5, dash: 'dot' }
+        };
+        Plotly.relayout('yield-chart', { 'shapes': [shape] });
+        Plotly.relayout('price-chart', { 'shapes': [shape] });
+        Plotly.relayout('index-chart', { 'shapes': [shape] });
+    }
+    
+    function clearAllVerticalLines() {
+        Plotly.relayout('yield-chart', { 'shapes': [] });
+        Plotly.relayout('price-chart', { 'shapes': [] });
+        Plotly.relayout('index-chart', { 'shapes': [] });
+    }
+    
+    // ============================================================
+    // 核心：透過 Apps Script API 讀取數據
+    // ============================================================
+    function fetchAndPlot() {
+        document.getElementById('syncStatus').innerHTML = '🔄 Loading data from secure server...';
+        
+        fetch(API_URL)
+            .then(response => response.json())
+            .then(result => {
+                if (result.error) {
+                    console.error("API Error:", result.error);
+                    document.getElementById('syncStatus').innerHTML = '❌ Unauthorized. Please check API URL or password.';
+                    return;
+                }
+                
+                const data = result.data;
+                if (!data || data.length === 0) {
+                    console.error("No data returned from API");
+                    return;
+                }
+                
+                let dates = [], yields = [], prices = [], indices = [];
+                for (let i = 0; i < data.length; i++) {
+                    const row = data[i];
+                    let dateVal = row[COL_DATE];
+                    let yieldVal = row[COL_YIELD];
+                    let priceVal = row[COL_PRICE];
+                    let indexVal = row[COL_INDEX];
+                    
+                    if (!dateVal) continue;
+                    
+                    let yieldNum = null;
+                    if (yieldVal !== undefined && yieldVal !== null) {
+                        if (typeof yieldVal === 'string') {
+                            yieldNum = parseFloat(yieldVal.replace('%', ''));
+                        } else {
+                            yieldNum = parseFloat(yieldVal);
+                        }
+                        if (isNaN(yieldNum)) yieldNum = null;
+                    }
+                    
+                    let priceNum = (priceVal !== undefined && priceVal !== null) ? parseFloat(priceVal) : null;
+                    if (isNaN(priceNum)) priceNum = null;
+                    
+                    let indexNum = (indexVal !== undefined && indexVal !== null) ? parseFloat(indexVal) : null;
+                    if (isNaN(indexNum)) indexNum = null;
+                    
+                    if (yieldNum === null && priceNum === null && indexNum === null) continue;
+                    
+                    dates.push(dateVal);
+                    yields.push(yieldNum);
+                    prices.push(priceNum);
+                    indices.push(indexNum);
+                }
+                
+                fullDates = dates;
+                fullYields = yields;
+                fullPrices = prices;
+                fullIndices = indices;
+                
+                if (dates.length === 0) {
+                    console.error("No valid data");
+                    return;
+                }
+                
+                updateLatestCard();
+                updateGaugeDisplay();
+                updateLastUpdated();
+                
+                const { tickvals, ticktext } = getHalfYearTickValues(dates);
+                const lastDate = dates[dates.length - 1];
+                const lastYield = yields[yields.length - 1];
+                const lastPrice = prices[prices.length - 1];
+                const lastIndex = indices[indices.length - 1];
+                
+                const validPrices = prices.filter(p => p !== null);
+                const priceMin = Math.min(...validPrices) - 5;
+                const priceMax = Math.max(...validPrices) + 5;
+                const validIndices = indices.filter(i => i !== null);
+                const indexMin = Math.min(...validIndices) - 0.2;
+                const indexMax = Math.max(...validIndices) + 0.2;
+                
+                const commonMargin = { t: 10, l: 55, r: 80, b: 10 };
+                
+                // 圖表 1：Yield
+                const yieldTrace = {
+                    x: dates, y: yields, mode: 'lines+markers', name: 'Yield',
+                    line: { color: '#ff7f0e', width: 2.2 }, marker: { size: 3, color: '#ff7f0e' },
+                    hovertemplate: '<b>%{x}</b><br>Yield: %{y:.2f}%<extra></extra>',
+                    hoverlabel: { bgcolor: 'rgba(255,255,255,0.85)', bordercolor: '#ccc', font: { size: 10, color: '#333' } }
+                };
+                const yieldLayout = {
+                    title: null,
+                    xaxis: { showticklabels: false, title: '', showgrid: false, fixedrange: true },
+                    yaxis: { showgrid: true, gridcolor: '#ddd', fixedrange: true, tickfont: { size: 10 }, title: 'Yield (%)', titlefont: { size: 10, color: '#ff7f0e' }, range: [7, 8.5], zeroline: true, zerolinecolor: '#aaa', zerolinewidth: 0.5 },
+                    margin: commonMargin,
+                    hovermode: 'x unified',
+                    dragmode: false,
+                    plot_bgcolor: chartBgColor,
+                    paper_bgcolor: chartBgColor,
+                    showlegend: false,
+                    annotations: [{
+                        x: lastDate, y: lastYield, xref: 'x', yref: 'y',
+                        text: `${lastYield.toFixed(2)}%`,
+                        showarrow: false,
+                        xanchor: 'left',
+                        xshift: 12,
+                        bgcolor: 'rgba(255,255,255,0.85)',
+                        bordercolor: '#ff7f0e',
+                        borderwidth: 1,
+                        borderpad: 4,
+                        font: { size: 10, color: '#ff7f0e', weight: 'bold' }
+                    }]
+                };
+                
+                // 圖表 2：Price
+                const priceTrace = {
+                    x: dates, y: prices, mode: 'lines+markers', name: 'Price',
+                    line: { color: '#1f77b4', width: 2.2 }, marker: { size: 3, color: '#1f77b4' },
+                    hovertemplate: '<b>%{x}</b><br>Price: $%{y:.2f}<extra></extra>',
+                    hoverlabel: { bgcolor: 'rgba(255,255,255,0.85)', bordercolor: '#ccc', font: { size: 10, color: '#333' } }
+                };
+                const priceLayout = {
+                    title: null,
+                    xaxis: { showticklabels: false, title: '', showgrid: false, fixedrange: true },
+                    yaxis: { showgrid: true, gridcolor: '#ddd', fixedrange: true, tickfont: { size: 10 }, title: 'Price (USD)', titlefont: { size: 10, color: '#1f77b4' }, range: [priceMin, priceMax], zeroline: true, zerolinecolor: '#aaa', zerolinewidth: 0.5 },
+                    margin: commonMargin,
+                    hovermode: 'x unified',
+                    dragmode: false,
+                    plot_bgcolor: chartBgColor,
+                    paper_bgcolor: chartBgColor,
+                    showlegend: false,
+                    annotations: [{
+                        x: lastDate, y: lastPrice, xref: 'x', yref: 'y',
+                        text: `$${lastPrice.toFixed(2)}`,
+                        showarrow: false,
+                        xanchor: 'left',
+                        xshift: 12,
+                        bgcolor: 'rgba(255,255,255,0.85)',
+                        bordercolor: '#1f77b4',
+                        borderwidth: 1,
+                        borderpad: 4,
+                        font: { size: 10, color: '#1f77b4', weight: 'bold' }
+                    }]
+                };
+                
+                // 圖表 3：Index
+                const indexTrace = {
+                    x: dates, y: indices, mode: 'lines+markers', name: 'Index',
+                    line: { color: '#2ca02c', width: 2.2 }, marker: { size: 3, color: '#2ca02c' },
+                    hovertemplate: '<b>%{x}</b><br>Index: %{y:.2f}<extra></extra>',
+                    hoverlabel: { bgcolor: 'rgba(255,255,255,0.85)', bordercolor: '#ccc', font: { size: 10, color: '#333' } }
+                };
+                const indexLayout = {
+                    title: null,
+                    xaxis: { title: '', tickangle: -35, tickmode: 'array', tickvals: tickvals, ticktext: ticktext, showgrid: false, fixedrange: true, tickfont: { size: 10, color: '#555' } },
+                    yaxis: { showgrid: true, gridcolor: '#ddd', fixedrange: true, tickfont: { size: 10 }, title: 'Index', titlefont: { size: 10, color: '#2ca02c' }, range: [indexMin, indexMax], zeroline: true, zerolinecolor: '#aaa' },
+                    margin: { t: 10, l: 55, r: 80, b: 50 },
+                    hovermode: 'x unified',
+                    dragmode: false,
+                    plot_bgcolor: chartBgColor,
+                    paper_bgcolor: chartBgColor,
+                    showlegend: false,
+                    annotations: [{
+                        x: lastDate, y: lastIndex, xref: 'x', yref: 'y',
+                        text: lastIndex.toFixed(2),
+                        showarrow: false,
+                        xanchor: 'left',
+                        xshift: 12,
+                        bgcolor: 'rgba(255,255,255,0.85)',
+                        bordercolor: '#2ca02c',
+                        borderwidth: 1,
+                        borderpad: 4,
+                        font: { size: 10, color: '#2ca02c', weight: 'bold' }
+                    }]
+                };
+                
+                Plotly.newPlot('yield-chart', [yieldTrace], yieldLayout);
+                Plotly.newPlot('price-chart', [priceTrace], priceLayout);
+                Plotly.newPlot('index-chart', [indexTrace], indexLayout);
+                
+                const yieldDiv = document.getElementById('yield-chart');
+                const priceDiv = document.getElementById('price-chart');
+                const indexDiv = document.getElementById('index-chart');
+                
+                let hoverTimeout;
+                
+                function handleHover(data) {
+                    clearTimeout(hoverTimeout);
+                    if (data && data.points && data.points[0]) {
+                        const xVal = data.points[0].x;
+                        updateAllVerticalLines(xVal);
+                        const vals = findValuesByDate(xVal);
+                        if (vals) {
+                            updateSyncStatus(xVal, vals.yield, vals.price, vals.index);
+                        }
+                    }
+                }
+                
+                function handleUnhover() {
+                    hoverTimeout = setTimeout(() => {
+                        clearAllVerticalLines();
+                        updateSyncStatus(null, null, null, null);
+                    }, 50);
+                }
+                
+                yieldDiv.on('plotly_hover', handleHover);
+                priceDiv.on('plotly_hover', handleHover);
+                indexDiv.on('plotly_hover', handleHover);
+                
+                yieldDiv.on('plotly_unhover', handleUnhover);
+                priceDiv.on('plotly_unhover', handleUnhover);
+                indexDiv.on('plotly_unhover', handleUnhover);
+                
+                document.getElementById('syncStatus').innerHTML = '📍 Touch or hover on any chart to see values';
+            })
+            .catch(error => {
+                console.error("Fetch error:", error);
+                document.getElementById('syncStatus').innerHTML = '❌ Failed to load data. Please check connection.';
+            });
+    }
+    
+    fetchAndPlot();
+</script>
+</body>
+</html>
